@@ -54,7 +54,7 @@ export interface SpanRow {
   resolved: number;
 }
 
-export type SummaryRow = ItemRow & { thumbnail_path: string | null };
+export type SummaryRow = ItemRow & { thumbnail_path: string | null; open_spans: number };
 
 function parseJson(what: string, text: string): unknown {
   try {
@@ -140,6 +140,8 @@ export function toItemSummary(row: SummaryRow): ItemSummary {
     disposition: read(`${where} disposition`, DispositionSchema, row.disposition),
     assignedTo: row.assigned_to,
     status: read(`${where} status`, ItemStatusSchema, row.status),
+    openSpans: row.open_spans,
+    needsReview: row.status === 'needs_review' || row.open_spans > 0,
     thumbnailPath: row.thumbnail_path,
     updatedAt: row.updated_at,
   };
@@ -147,7 +149,8 @@ export function toItemSummary(row: SummaryRow): ItemSummary {
 
 /** SELECT list for summaries of items aliased as i. */
 export const SUMMARY_COLUMNS = `i.*,
-  (SELECT p.processed_path FROM item_photos p WHERE p.item_id = i.id ORDER BY p.position LIMIT 1) AS thumbnail_path`;
+  (SELECT p.processed_path FROM item_photos p WHERE p.item_id = i.id ORDER BY p.position LIMIT 1) AS thumbnail_path,
+  (SELECT COUNT(*) FROM uncertain_spans s WHERE s.item_id = i.id AND s.resolved = 0) AS open_spans`;
 
 /** AND-joined WHERE fragments (starting with " AND") for items aliased as i. */
 export function filterSql(f: ItemFilters): { sql: string; params: SqlParams } {
@@ -164,6 +167,11 @@ export function filterSql(f: ItemFilters): { sql: string; params: SqlParams } {
   if (f.disposition !== undefined) {
     parts.push('i.disposition = ?');
     params.push(f.disposition);
+  }
+  if (f.needsReview === true) {
+    parts.push(
+      `(i.status = 'needs_review' OR EXISTS (SELECT 1 FROM uncertain_spans s WHERE s.item_id = i.id AND s.resolved = 0))`,
+    );
   }
   return { sql: parts.map((p) => ` AND ${p}`).join(''), params };
 }

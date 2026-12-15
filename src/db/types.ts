@@ -30,6 +30,10 @@ export interface ItemSummary {
   disposition: Disposition;
   assignedTo: string | null;
   status: ItemStatus;
+  /** Uncertain spans not yet resolved. */
+  openSpans: number;
+  /** Status is needs_review or any doubt is still open. */
+  needsReview: boolean;
   /** Processed path of the first photo, if any. */
   thumbnailPath: string | null;
   updatedAt: string;
@@ -40,4 +44,6 @@ export interface ItemFilters {
   room?: string;
   category?: Category;
   disposition?: Disposition;
+  /** Only items flagged needs_review or with an unresolved uncertain span. */
+  needsReview?: boolean;
 }

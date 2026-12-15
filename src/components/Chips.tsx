@@ -8,10 +8,12 @@ interface Props<T extends string> {
   onChange: (value: T) => void;
   label?: (value: T) => string;
   accessibilityLabel: string;
+  /** When given, tapping the selected chip again clears the choice (for filters). */
+  onClear?: () => void;
 }
 
 /** Wrapping row of single-choice chips, for lists too long for a segmented control. */
-export function Chips<T extends string>({ options, value, onChange, label = (v) => v, accessibilityLabel }: Props<T>) {
+export function Chips<T extends string>({ options, value, onChange, label = (v) => v, accessibilityLabel, onClear }: Props<T>) {
   const { colors } = useTheme();
   return (
     <View style={styles.wrap} accessibilityRole="radiogroup" accessibilityLabel={accessibilityLabel}>
@@ -20,7 +22,7 @@ export function Chips<T extends string>({ options, value, onChange, label = (v) 
         return (
           <Pressable
             key={o}
-            onPress={() => onChange(o)}
+            onPress={() => (selected && onClear ? onClear() : onChange(o))}
             accessibilityRole="radio"
             accessibilityState={{ selected }}
             hitSlop={4}

@@ -32,11 +32,13 @@ export default function RootLayout() {
               contentStyle: { backgroundColor: theme.colors.background },
             }}
           >
-            <Stack.Screen name="index" options={{ title: 'ItemVault' }} />
+            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
             <Stack.Screen name="capture/index" options={{ title: 'Photograph item' }} />
             <Stack.Screen name="capture/photo/[id]" options={{ title: 'Crop & rotate' }} />
             <Stack.Screen name="capture/submit" options={{ title: 'Identify' }} />
             <Stack.Screen name="capture/review" options={{ title: 'Verify & save' }} />
+            <Stack.Screen name="item/[id]/index" options={{ title: 'Item' }} />
+            <Stack.Screen name="item/[id]/edit" options={{ title: 'Verify & edit' }} />
           </Stack>
         </CaptureSessionProvider>
       </DatabaseProvider>
