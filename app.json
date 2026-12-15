@@ -86,7 +86,11 @@
         "asyncRoutes": {
           "web": true
         }
+      },
+      "eas": {
+        "projectId": "ce3a5b82-0e92-451a-a99f-9b447864f1f5"
       }
-    }
+    },
+    "owner": "ryanhpeters74"
   }
 }
