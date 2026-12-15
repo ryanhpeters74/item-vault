@@ -210,3 +210,21 @@ export async function listRooms(ex: SqlExecutor): Promise<string[]> {
   );
   return rows.map((r) => r.room);
 }
+
+/** Distinct people items are assigned to (case-insensitive), for the assigned-to filter. */
+export async function listAssignees(ex: SqlExecutor): Promise<string[]> {
+  const rows = await ex.all<{ name: string }>(
+    `SELECT MIN(assigned_to) AS name FROM items
+     WHERE assigned_to IS NOT NULL
+     GROUP BY assigned_to COLLATE NOCASE
+     ORDER BY name COLLATE NOCASE`,
+  );
+  return rows.map((r) => r.name);
+}
+
+/** Highest entry number ever issued (deleted items included); 0 before the first item. */
+export async function getLastEntryNumber(ex: SqlExecutor): Promise<number> {
+  const row = await ex.get<{ last_number: number }>('SELECT last_number FROM entry_counter WHERE id = 1');
+  if (!row) throw new CorruptDataError('entry_counter row is missing');
+  return row.last_number;
+}

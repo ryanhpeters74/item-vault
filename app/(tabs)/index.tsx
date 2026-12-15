@@ -1,13 +1,15 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { FlatList, Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { uriOf } from '@/capture/storage';
 import { Button } from '@/components/Button';
 import { Chips } from '@/components/Chips';
 import { useDatabase } from '@/db/DatabaseProvider';
-import { listItems, listRooms } from '@/db/itemsRepo';
+import { listAssignees, listItems, listRooms } from '@/db/itemsRepo';
 import { buildFtsQuery, searchItems } from '@/db/search';
 import type { ItemFilters, ItemSummary } from '@/db/types';
+import { viewToParams } from '@/export/view';
 import { formatUsd, formatUsdRange } from '@/lib/money';
 import { valueTotals } from '@/lib/totals';
 import { CATEGORIES, DISPOSITIONS } from '@/schemas/common';
@@ -19,12 +21,15 @@ const SEARCH_DEBOUNCE_MS = 200;
 export default function CatalogScreen() {
   const db = useDatabase();
   const { colors } = useTheme();
+  // The tab bar clears the bottom; in landscape the navigation bar can sit at either side.
+  const insets = useSafeAreaInsets();
   const [text, setText] = useState('');
   const [debounced, setDebounced] = useState('');
   const [filters, setFilters] = useState<ItemFilters>({});
   const [showFilters, setShowFilters] = useState(false);
   const [items, setItems] = useState<ItemSummary[]>([]);
   const [rooms, setRooms] = useState<string[]>([]);
+  const [assignees, setAssignees] = useState<string[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const seq = useRef(0);
@@ -39,11 +44,12 @@ export default function CatalogScreen() {
   const load = useCallback(() => {
     const mine = ++seq.current;
     const q = buildFtsQuery(debounced) !== null ? searchItems(db, debounced, filters) : listItems(db, filters);
-    Promise.all([q, listRooms(db)])
-      .then(([r, roomList]) => {
+    Promise.all([q, listRooms(db), listAssignees(db)])
+      .then(([r, roomList, people]) => {
         if (mine !== seq.current) return; // a newer query superseded this one
         setItems(r);
         setRooms(roomList);
+        setAssignees(people);
         setLoaded(true);
         setError(null);
       })
@@ -74,7 +80,7 @@ export default function CatalogScreen() {
       : 'Nothing cataloged yet. Tap “Scan an item” to photograph your first piece.';
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.background }]}>
+    <View style={[styles.container, { backgroundColor: colors.background, paddingLeft: insets.left, paddingRight: insets.right }]}>
       <View style={styles.header}>
         <TextInput
           value={text}
@@ -103,6 +109,14 @@ export default function CatalogScreen() {
             accessibilityLabel="Only items that need review"
           />
           {active > 0 ? <Button compact variant="ghost" label="Clear" onPress={() => setFilters({})} /> : null}
+          <View style={styles.spacer} />
+          <Button
+            compact
+            variant="secondary"
+            label="Export…"
+            accessibilityLabel={filtered ? 'Export these items or the whole catalog' : 'Export the catalog'}
+            onPress={() => router.push({ pathname: '/export', params: viewToParams({ query: debounced, filters }) })}
+          />
         </View>
         {showFilters ? (
           <View style={[styles.panel, { borderColor: colors.border, backgroundColor: colors.surface }]}>
@@ -128,6 +142,17 @@ export default function CatalogScreen() {
                 accessibilityLabel="Filter by category"
               />
             </FilterGroup>
+            {assignees.length > 0 ? (
+              <FilterGroup title="Assigned to">
+                <Chips
+                  options={assignees}
+                  value={assignees.find((a) => a.toLowerCase() === filters.assignedTo?.toLowerCase()) ?? null}
+                  onChange={(v) => setFilter('assignedTo', v)}
+                  onClear={() => setFilter('assignedTo', undefined)}
+                  accessibilityLabel="Filter by person"
+                />
+              </FilterGroup>
+            ) : null}
             <FilterGroup title="Disposition">
               <Chips
                 options={DISPOSITIONS}
@@ -223,6 +248,7 @@ const styles = StyleSheet.create({
   filterRow: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
   panel: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 12, padding: 12, gap: 12 },
   group: { gap: 6 },
+  spacer: { flex: 1 },
   error: { paddingHorizontal: 16, paddingTop: 8 },
   list: { padding: 16, paddingBottom: 96 },
   empty: { textAlign: 'center', marginTop: 48, fontSize: 16 },

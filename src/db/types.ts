@@ -44,6 +44,8 @@ export interface ItemFilters {
   room?: string;
   category?: Category;
   disposition?: Disposition;
+  /** Exact assigned-to match, case-insensitive. */
+  assignedTo?: string;
   /** Only items flagged needs_review or with an unresolved uncertain span. */
   needsReview?: boolean;
 }

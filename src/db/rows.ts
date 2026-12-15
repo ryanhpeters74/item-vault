@@ -168,6 +168,10 @@ export function filterSql(f: ItemFilters): { sql: string; params: SqlParams } {
     parts.push('i.disposition = ?');
     params.push(f.disposition);
   }
+  if (f.assignedTo !== undefined) {
+    parts.push('i.assigned_to = ? COLLATE NOCASE');
+    params.push(f.assignedTo);
+  }
   if (f.needsReview === true) {
     parts.push(
       `(i.status = 'needs_review' OR EXISTS (SELECT 1 FROM uncertain_spans s WHERE s.item_id = i.id AND s.resolved = 0))`,

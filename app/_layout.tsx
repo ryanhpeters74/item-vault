@@ -39,6 +39,7 @@ export default function RootLayout() {
             <Stack.Screen name="capture/review" options={{ title: 'Verify & save' }} />
             <Stack.Screen name="item/[id]/index" options={{ title: 'Item' }} />
             <Stack.Screen name="item/[id]/edit" options={{ title: 'Verify & edit' }} />
+            <Stack.Screen name="export" options={{ title: 'Export' }} />
           </Stack>
         </CaptureSessionProvider>
       </DatabaseProvider>

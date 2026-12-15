@@ -1,6 +1,7 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/components/Button';
 import { useDatabase } from '@/db/DatabaseProvider';
 import { clearLastLocation, getLastLocation } from '@/db/settingsRepo';
@@ -16,6 +17,8 @@ type Notice = { tone: 'ok' | 'error' | 'info'; text: string } | null;
 export default function SettingsScreen() {
   const db = useDatabase();
   const { colors } = useTheme();
+  // The tab bar clears the bottom; in landscape the navigation bar can sit at either side.
+  const insets = useSafeAreaInsets();
   const [savedModel, setSavedModel] = useState<string | null>(null);
   const [model, setModel] = useState('');
   const [keySaved, setKeySaved] = useState(false);
@@ -130,7 +133,7 @@ export default function SettingsScreen() {
 
   return (
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={[styles.content, { paddingLeft: 16 + insets.left, paddingRight: 16 + insets.right }]} keyboardShouldPersistTaps="handled">
         {notice ? (
           <Text style={[styles.notice, { color: tone(notice.tone), borderColor: tone(notice.tone) }]} accessibilityRole="alert" selectable>
             {notice.text}
