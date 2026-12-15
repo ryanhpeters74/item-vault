@@ -38,6 +38,8 @@ Run lint and typecheck before declaring any task done.
 - `disposition = 'Assigned'` requires `assigned_to`; any other disposition requires it to be null (Zod and CHECK both enforce this).
 - Photos are stored in slot order (`overall`, `mark_or_serial`, `receipt_or_detail`); a slot may hold several photos. The original capture is never modified: `processed = crop(rotate(original, rotation), crop)`, crop in fractions of the rotated image. Stored paths are relative to the document directory.
 - Vision payloads must pass `ItemExtractionSchema` (Zod, strict). Never strip, coerce or default fields. Failures are typed errors, and the raw response is kept in `extraction_runs`.
+- Vision: one Claude request per item with all its photos, each labelled with its slot (`src/vision/prompt.ts`). The adapter (`src/vision/providers/anthropic.ts`) is a pure request builder + response interpreter; I/O, timeouts and Zod validation live in `src/vision/httpProvider.ts`. Every attempt is recorded via `extractAndRecord` and linked to the item by `createItem`.
+- Exports (CSV, PDF, JSON) must include `maker_marks` alongside the other item fields.
 - The Anthropic API key lives only in expo-secure-store, never in SQLite, backups, exports or logs.
 - Stored data is read back through Zod (`src/db/rows.ts`); a mismatch raises `CorruptDataError` rather than being patched.
 - Stack screens pad bottom actions with `useSafeAreaInsets().bottom + BOTTOM_CLEARANCE` (`src/theme/layout.ts`) so Android's edge-to-edge navigation bar never covers them.

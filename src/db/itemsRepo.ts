@@ -125,8 +125,16 @@ export function getItemByCode(ex: SqlExecutor, entryCode: string): Promise<Item 
   return loadItem(ex, 'entry_code', entryCode.trim().toUpperCase());
 }
 
-/** Validates, assigns the next entry code and saves the item with its photos and spans, atomically. */
-export async function createItem(db: SqlDriver, input: ItemInput): Promise<Item> {
+/**
+ * Validates, assigns the next entry code and saves the item with its photos and spans, atomically.
+ * extractionRunIds: the identification attempts made for this capture, linked to the new item.
+ * Each must exist and be unlinked, or nothing is saved.
+ */
+export async function createItem(
+  db: SqlDriver,
+  input: ItemInput,
+  { extractionRunIds = [] }: { extractionRunIds?: readonly number[] } = {},
+): Promise<Item> {
   const valid = parseOrThrow('item', ItemInputSchema, input);
   return db.transaction(async (tx) => {
     const entryCode = await nextEntryCode(tx);
@@ -136,6 +144,13 @@ export async function createItem(db: SqlDriver, input: ItemInput): Promise<Item>
       [newUuid(), entryCode, ...itemValues(valid)],
     );
     await writeChildren(tx, id, valid);
+    for (const runId of new Set(extractionRunIds)) {
+      const { changes } = await tx.run('UPDATE extraction_runs SET item_id = ? WHERE id = ? AND item_id IS NULL', [
+        id,
+        runId,
+      ]);
+      if (changes === 0) throw new NotFoundError('unlinked extraction run', runId);
+    }
     const item = await loadItem(tx, 'id', id);
     if (!item) throw new CorruptDataError(`items ${id} vanished during create`);
     return item;
